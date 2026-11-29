@@ -208,6 +208,13 @@ async def on_cb(ctx, u, chat, data, notify_admins):
             await send_window(ctx.bot, chat, i)
         else:
             await ctx.bot.send_message(chat, f"Це віконце відкриється {i} грудня о 9:00 😉")
+    elif data.startswith("av:p:") and u.id in C.ADMIN_IDS:  # 29.11: Валентині будь-яке віконце так, як бачать учні
+        t = data.split(":")[2]
+        if t == "inv":
+            await send_invite(ctx.bot, chat)
+            await ctx.bot.send_message(chat, JOINED, parse_mode="HTML", reply_markup=M([[app_btn()]]))
+        elif t.isdigit() and 1 <= int(t) <= 31:
+            await send_window(ctx.bot, chat, int(t))
     elif data == "av:go" and u.id in C.ADMIN_IDS:
         if db.flag_get("av_sent") == "1":
             await ctx.bot.send_message(chat, "Запрошення в адвент уже розіслано ❤")
@@ -288,8 +295,8 @@ async def cmd(update, ctx):
         await send_window(ctx.bot, update.effective_chat.id, int(t))
         return
     await update.message.reply_text(
-        f"🎄 Адвент «Здорові свята»: в адвенті {len(members())} людей, сьогодні віконце {today_n() or 'ще не почалось'}.\n"
-        "Подивитись будь-яке віконце: /advent 5")
+        f"🎄 Адвент «Здорові свята»: в адвенті {len(members())} людей, сьогодні віконце {today_n() or 'ще не почалось'}.\n\n" + PREVIEW,
+        parse_mode="HTML", reply_markup=preview_kb())
 
 
 VALYA = ("🎄 <b>Ваш адвент-календар «Здорові свята» готовий!</b> (оновлена версія з рецептами зі збірника)\n\n"
@@ -346,3 +353,37 @@ async def all_job(ctx):
                                                        [B("🌐 Відкрити в браузері", url=ALL_URL)]]))
         except Exception as e:
             log.warning("advent all %s: %s", a, e)
+
+
+def preview_kb():
+    """29.11: сітка 1-31 для адмінів: натиснула номер, і віконце приходить у чат точно так, як учням (з фото, подарунками і кнопками)."""
+    rows = [[B("💌 Запрошення і перше повідомлення", callback_data="av:p:inv")]]
+    row = []
+    for i in range(1, 32):
+        row.append(B(("🎁" if i in GIFTS or (len(W[i - 1]) > 3 and W[i - 1][3] == "gift") else "") + str(i), callback_data=f"av:p:{i}"))
+        if len(row) == 6:
+            rows.append(row)
+            row = []
+    if row:
+        rows.append(row)
+    rows.append([B("🎄 Календар з кульками (усі відкриті)", web_app=WebAppInfo(ALL_URL))])
+    return M(rows)
+
+
+PREVIEW = ("👀 <b>Ваш адвент очима учасниць</b>\n\n"
+           "Натисніть номер дня, і віконце прийде сюди <b>точно так, як його побачать люди</b>: з фото, рецептом, подарунками і кнопками. "
+           "Дні з 🎁 це подарунки (6, 24, 25 грудня).\n\n"
+           "Нижче ще кнопка на <i>зелений календар з кульками</i>, де всі віконця вже відкриті.\n\n"
+           "<i>Людям віконця приходитимуть по одному, щоранку з 1 грудня о 9:00. Ще раз відкрити цей перегляд: /advent</i>")
+
+
+async def preview_all_job(ctx):
+    """29.11 (Тетяна): Валентині (адмінам) один раз перегляд усіх віконець як у учнів (kv av_prev2911)."""
+    if db.flag_get("av_prev2911") == "1":
+        return
+    db.flag_set("av_prev2911", "1")
+    for a in C.ADMIN_IDS:
+        try:
+            await ctx.bot.send_message(a, PREVIEW, parse_mode="HTML", reply_markup=preview_kb())
+        except Exception as e:
+            log.warning("advent preview2911 %s: %s", a, e)
