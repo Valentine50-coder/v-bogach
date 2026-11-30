@@ -749,6 +749,7 @@ def main():
     app.job_queue.run_once(__import__("gallery2811").job, when=100)  # 28.11: Валентині кнопка на всі каруселі  # 27.11: Валентині що змінилось в адвенті + посилання
     app.job_queue.run_once(__import__("links2711").job, when=150)  # 27.11: посилання кодових слів після звіту
     app.job_queue.run_once(__import__("links3011").job, when=160)  # 30.11: усі кодові слова, закріп адмінам
+    app.job_queue.run_once(__import__("clean3011").job, when=190)  # 30.11: прибрати «Агента оновлено» зі старими посиланнями
     app.job_queue.run_once(__import__("vadsetup").note_job, when=200)  # 23.11: кабінет налаштовує Тетяна (flag vads_note)
     app.job_queue.run_once(jan.setup_job, when=70)  # 19.11: питання Валентині (ціна консультації, старт, доплата)
     app.job_queue.run_once(jan.more_job, when=90)  # 19.11: питання про рецепт для каруселі 25.11
