@@ -272,6 +272,9 @@ async def go_src(ctx, update_or_none, chat_id, uid, src):
     elif src == "test":
         await ctx.bot.send_message(chat_id, "Вітаю! ❤", reply_markup=bottom(ctx, uid))
         await quiz.start(ctx.bot, chat_id)
+    elif src == "shchyt":  # 30.11: кодові слова ЩИТОВИДКА / МЕТЕЛИК
+        await ctx.bot.send_message(chat_id, "Вітаю! ❤", reply_markup=bottom(ctx, uid))
+        await __import__("shchyt").show(ctx, chat_id, uid)
     elif src in ("analiz", "vit", "kids", "guide"):  # 27.11: окремі входи під продукти (кодові слова Instagram)
         await ctx.bot.send_message(chat_id, "Вітаю! ❤", reply_markup=bottom(ctx, uid))
         if src == "analiz":
@@ -294,6 +297,7 @@ async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
            else "cons" if arg in ("cons", "kons", "konsultatsiya", "kyshkivnyk") else "jan" if arg in ("jan", "sichen")
            else "advent" if arg in ("advent", "adv", "advent2026") else "abook" if arg == "abook"
            else "analiz" if arg in ("analizy", "analiz", "analyses") else "vit" if arg in ("vitaminy", "vitamins", "vit")
+           else "shchyt" if arg in ("shchytovydka", "shchyt", "metelyk", "thyroid", "shchytovidka")
            else "kids" if arg in ("dity", "kids", "dyty") else "guide" if arg in ("cukor", "tsukor", "sugar", "gayd", "guide", "solodke")
            else "start")  # 27.11: кодові слова АНАЛІЗИ, ВІТАМІНИ, ДІТИ (+ гайд) з Instagram
     if arg.startswith("ads"):  # 23.11: людина з реклами Meta (annads.py)
@@ -506,6 +510,10 @@ async def on_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await __import__("discounts").show(ctx, chat, u.id)
     elif data.startswith("zn:"):
         await __import__("discounts").on_cb(ctx, chat, u.id, data)
+    elif data == "soon:shchyt":  # 30.11: курс «Ввімкни свою щитовидку» (shchyt.py)
+        await __import__("shchyt").show(ctx, chat, u.id)
+    elif data.startswith("shc:"):
+        await __import__("shchyt").on_cb(ctx, u, chat, data, notify_admins)
     elif data == "soon:kids":  # 24.11: курс «Здоров'я дітей» з ланцюжка SendPulse (kids.py)
         await __import__("kids").show(ctx, chat, u.id)
     elif data == "guide:buy":  # 27.11: автоматичний продаж гайду після акції 50%
