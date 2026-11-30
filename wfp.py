@@ -60,6 +60,8 @@ async def create_invoice(uid, kind, amount, currency, name):
         miss = [n for n, v in (("WFP_ACCOUNT", ACCOUNT), ("WFP_SECRET", SECRET)) if not v]
         LAST_ERROR = "у Render → Environment не задано: " + ", ".join(miss)
         return None
+    amount = round(float(amount), 2)  # 30.11: 3065.0 у підписі дає «Invalid signature» (код 1113), WayForPay чекає 3065
+    amount = int(amount) if amount.is_integer() else amount
     ref = f"vb{kind}_{uid}_{int(time.time())}"
     odate = int(time.time())
     body = {
