@@ -85,23 +85,20 @@ PKG = {
 
 
 def kb_main():
-    return M([[B("📄 Подробиці курсу (програма)", url=PDF_URL)],
-              [B("Пакет «Самостійний»", callback_data="shc:p:self"), B("Пакет «Стандарт»", callback_data="shc:p:std")],
-              [B("Пакет «Індивідуальний»", callback_data="shc:p:ind")],
-              [B("Придбати окремі матеріали", url=MAT_URL)],
-              [B("💚 Мої послуги", callback_data="menu")]])
+    return M([[B("ПОДРОБИЦІ КУРСУ", url=PDF_URL), B("Пакет «Самостійний»", callback_data="shc:p:self")],
+              [B("Пакет «Стандарт»", callback_data="shc:p:std"), B("Пакет «Індивідуальний»", callback_data="shc:p:ind")],
+              [B("Придбати окремі матеріали", url=MAT_URL)]])
 
 
 def kb_pkg(p):
-    return M([[B("✅ Приєднатися", url=PAY[p])], [B("💳 Хочу оплату частинами", callback_data=f"shc:parts:{p}")],
-              [B("← Усі пакети", callback_data="shc:all")]])
+    return M([[B("Приєднатися", url=PAY[p])], [B("Хочу оплату частинами", callback_data=f"shc:parts:{p}")]])
 
 
 async def show(ctx, chat, uid):
     crm.log_ev(uid, "shchyt")
     if os.path.exists(IMG):
         with open(IMG, "rb") as f:
-            await ctx.bot.send_photo(chat, f, caption=CAP, parse_mode="HTML")
+            await ctx.bot.send_photo(chat, f)
     else:
         await ctx.bot.send_message(chat, CAP, parse_mode="HTML")
     await ctx.bot.send_message(chat, FOR, parse_mode="HTML")

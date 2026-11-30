@@ -63,7 +63,7 @@ HIDE = ReplyKeyboardRemove()
 
 async def ensure_bottom(ctx, uid, chat):
     """10.11: хто має старе меню (до оновлення), отримує нове при першій дії, без розсилки."""
-    if not ctx.user_data.get("hid") and db.flag_get(f"bm6:{uid}") != "1":
+    if not ctx.user_data.get("hid") and db.flag_get(f"bm7:{uid}") != "1":
         await show_bottom(ctx, chat)
 
 
@@ -75,13 +75,13 @@ def hide(ctx):
 
 def bottom(ctx, uid):
     ctx.user_data.pop("hid", None)
-    db.flag_set(f"bm6:{uid}", "1")
+    db.flag_set(f"bm7:{uid}", "1")
     return kb_bottom(is_admin(uid))
 
 
 async def show_bottom(ctx, chat_id, text=None):
     ctx.user_data.pop("hid", None)
-    db.flag_set(f"bm6:{chat_id}", "1")
+    db.flag_set(f"bm7:{chat_id}", "1")
     await ctx.bot.send_message(chat_id, text or T.MENU_BACK, reply_markup=kb_bottom(is_admin(chat_id)), parse_mode="HTML")
 
 
@@ -90,7 +90,7 @@ BOTTOM.update({"Про Валентину": "author", "Про запуск": "la
                "🎁 Що ви отримаєте": "get", "Умови і ціна": "terms", "💳 Оплатити": "pay", "💳 ОПЛАТИТИ": "pay", "🏠 Меню": "home", "🏠 МЕНЮ": "home",
                "ПРО ЗАПУСК": "launch", "🎯 ДЛЯ КОГО": "for", "ПРОГРАМА": "program", "🎁 ЩО ВИ ОТРИМАЄТЕ": "get",  # 24.11: старе меню
                "УМОВИ І ЦІНА": "terms"})
-SOON_MODS = {"guide": "guide", "kids": "kids", "support": "support", "analyses": "analyses", "discounts": "discounts"}  # 24.11
+SOON_MODS = {"guide": "guide", "kids": "kids", "support": "support", "analyses": "analyses", "discounts": "discounts", "shchyt": "shchyt"}  # 24.11; 30.11 щитовидка
 
 
 def kb_intensive():
