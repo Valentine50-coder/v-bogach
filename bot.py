@@ -760,6 +760,9 @@ def main():
     app.job_queue.run_once(jan.announce_preview_job, when=80)  # 19.11: прев'ю розсилки «січень + консультація»
     app.job_queue.run_repeating(gate_job, interval=600, first=60)  # 11.11: «канал підключено» адмінам
     app.job_queue.run_repeating(install_job, interval=3600, first=120)
+    app.add_handler(CommandHandler("avtospysannia", lambda up, cx: __import__("regtest").cmd(up, cx, is_admin)))  # 30.11
+    app.add_handler(CallbackQueryHandler(lambda up, cx: __import__("regtest").on_cb(up, cx, is_admin), pattern=r"^rg:"), group=-7)
+    app.job_queue.run_once(__import__("regtest").report_job, when=240)  # 30.11: чи готові автосписання частин
     app.job_queue.run_repeating(__import__("shchyt").remind_job, interval=3600, first=300)  # 30.11: частини щитовидки
     app.job_queue.run_once(__import__("instaposts").intro_job, when=60)  # 14.11: каруселі для Instagram, перша одразу
     app.job_queue.run_repeating(__import__("instaposts").job, interval=300, first=200)  # 14.11: щодня о 9:00 до 18.11
