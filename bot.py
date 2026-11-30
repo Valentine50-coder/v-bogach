@@ -348,6 +348,8 @@ async def paid_job(ctx):
         if kind == "guide":  # 27.11: гайд про солодке, PDF одразу після оплати (з 1.01, після акції)
             await __import__("guide").on_paid(ctx, uid, amount, cur, notify_admins)
             return
+        if await __import__("shchyt").on_paid(ctx, uid, kind, amount, cur):  # 30.11: щитовидка, знижка 50% і частини
+            return
         if await jan.on_paid(ctx, uid, kind, amount, cur, notify_admins):  # 19.11: січень і консультація
             return
         u = db.get_user(uid)
@@ -734,6 +736,8 @@ def main():
     app.add_handler(CallbackQueryHandler(on_cb))
     app.add_handler(CommandHandler("dity_kanal", lambda u, c: __import__("kids").cmd(u, c, is_admin)))  # 24.11
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.FORWARDED, _kids_fwd), group=-5)
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & (filters.TEXT | filters.CONTACT),
+                                   lambda up, cx: __import__("shchyt").on_msg(up, cx, bottom)), group=-6)  # 30.11: ПІБ і телефон для частин
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, on_text))
     app.add_error_handler(on_error)
     app.job_queue.run_repeating(paid_job, interval=60, first=45)
@@ -756,6 +760,7 @@ def main():
     app.job_queue.run_once(jan.announce_preview_job, when=80)  # 19.11: прев'ю розсилки «січень + консультація»
     app.job_queue.run_repeating(gate_job, interval=600, first=60)  # 11.11: «канал підключено» адмінам
     app.job_queue.run_repeating(install_job, interval=3600, first=120)
+    app.job_queue.run_repeating(__import__("shchyt").remind_job, interval=3600, first=300)  # 30.11: частини щитовидки
     app.job_queue.run_once(__import__("instaposts").intro_job, when=60)  # 14.11: каруселі для Instagram, перша одразу
     app.job_queue.run_repeating(__import__("instaposts").job, interval=300, first=200)  # 14.11: щодня о 9:00 до 18.11
     app.job_queue.run_once(__import__("instaposts").fix_e2_job, when=100)  # 28.11: нова версія поста «Миколай» (6 слайдів)
