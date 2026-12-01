@@ -5,6 +5,7 @@
 intro_job: одразу пояснення і перша карусель (kv ip_intro), далі job кожні 5 хв, вікно 9:00-15:00 (kv ip:<key>).
 Слайди збирає Claude (scratchpad val/build.py), тут тільки готові картинки.
 """
+import asyncio
 import logging
 import os
 from datetime import datetime, timedelta
@@ -528,19 +529,49 @@ INTRO = ("📸 <b>Готові каруселі для Instagram</b>\n\n"
          "Перша карусель уже нижче 👇")
 
 
-async def send_post(bot, chat_id, key, title, caption):
-    files = [os.path.join(DIR, f"{key}_{i}.jpg") for i in range(1, 11)]  # 18.11: до 10 слайдів
-    files = [f for f in files if os.path.exists(f)]
-    if not files:
-        return
+async def send_slides(bot, chat_id, key, files):
+    """1.12: альбом; якщо Telegram не прийняв (1.12 о 18:00 прийшов лише опис), через 5 с слайди по одному."""
     hs = [open(f, "rb") for f in files]
-    try:  # 15.11: великий альбом інколи «таймаутить», хоча дійшов; опис надсилаємо все одно
-        await bot.send_media_group(chat_id, [InputMediaPhoto(h) for h in hs], read_timeout=120, write_timeout=120)
+    try:
+        await bot.send_media_group(chat_id, [InputMediaPhoto(h) for h in hs], read_timeout=180, write_timeout=180, connect_timeout=60)
+        return True
     except Exception as e:
         log.warning("instapost album %s %s: %s", key, chat_id, e)
     finally:
         for h in hs:
             h.close()
+    await asyncio.sleep(5)
+    ok = 0
+    for f in files:
+        try:
+            with open(f, "rb") as h:
+                await bot.send_photo(chat_id, h, read_timeout=120, write_timeout=120)
+            ok += 1
+        except Exception as e:
+            log.warning("instapost photo %s %s: %s", f, chat_id, e)
+    return ok > 0
+
+
+async def f1_fix_job(context):
+    """1.12 18:07 (Тетяна): о 18:00 Валентині прийшов лише опис каруселі про Nutella без слайдів. Разово дослати слайди (kv ip_f1fix)."""
+    if db.flag_get("ip_f1fix") == "1" or datetime.now(TZ).strftime("%Y-%m-%d") != "2026-12-01":
+        return
+    db.flag_set("ip_f1fix", "1")
+    files = [f for f in (os.path.join(DIR, f"f1_{i}.jpg") for i in range(1, 11)) if os.path.exists(f)]
+    for a in C.ADMIN_IDS:
+        try:
+            await context.bot.send_message(a, "📸 <b>Слайди до каруселі про Nutella</b> (о 18:00 дійшов лише опис, вибачте) 👇", parse_mode="HTML")
+            await send_slides(context.bot, a, "f1", files)
+        except Exception as e:
+            log.warning("instapost f1 fix %s: %s", a, e)
+
+
+async def send_post(bot, chat_id, key, title, caption):
+    files = [os.path.join(DIR, f"{key}_{i}.jpg") for i in range(1, 11)]  # 18.11: до 10 слайдів
+    files = [f for f in files if os.path.exists(f)]
+    if not files:
+        return
+    await send_slides(bot, chat_id, key, files)
     await bot.send_message(chat_id, f"📌 Карусель на сьогодні: {title}\n\nОпис 👇 (натисніть і скопіюйте)")
     await bot.send_message(chat_id, caption)
 
