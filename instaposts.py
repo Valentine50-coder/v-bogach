@@ -572,6 +572,14 @@ async def send_post(bot, chat_id, key, title, caption):
     if not files:
         return
     await send_slides(bot, chat_id, key, files)
+    vid = os.path.join(DIR, f"{key}_1.mp4")  # 12.12: обкладинка-відео зі стокових відео
+    if os.path.exists(vid):
+        try:
+            with open(vid, "rb") as h:
+                await bot.send_video(chat_id, h, caption="🎬 Обкладинка-відео: в Instagram поставте його першим слайдом замість першої картинки",
+                                     supports_streaming=True, read_timeout=180, write_timeout=180)
+        except Exception as e:
+            log.warning("instapost video %s %s: %s", key, chat_id, e)
     await bot.send_message(chat_id, f"📌 Карусель на сьогодні: {title}\n\nОпис 👇 (натисніть і скопіюйте)")
     await bot.send_message(chat_id, caption)
 

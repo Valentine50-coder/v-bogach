@@ -154,3 +154,6 @@
 
 ## Монтаж відео (12.12)
 - Кнопка «🎬 МОНТАЖ ВІДЕО» (vcontent.BTN_MONT, рядок меню адмінів і в CONTENT) → t.me/content_tatiana_bot?start=vmont: монтаж в агенті Тетяни, шаблон «Динаміка» в гамі Валентини, 5 відео безкоштовно, далі тариф. Закріп заново (flag vc_pin1212b).
+
+## Каруселі зі стоком (12.12, Тетяна «+»)
+- h5 (13.12 9:00) перезібрано на стокові фото/відео з Pexels/Pixabay (агент Тетяни vstock1212 → гілка kadvent vstock/h5/), Валентина тільки на CTA. images/posts/h5_1.mp4 = відео-обкладинка: instaposts.send_post шле <key>_1.mp4 після альбому, якщо є. vtest1212.py (flag vtest1212): адмінам тест + «✅ Підходить» (vt:ok, flag vtest_ok:<uid>) / «✏️ Хочу інакше» (vc_zm=h5). Збирач тесту: scratchpad /tmp/h5t/build.py (plan8 helpers, абсолютні шляхи до фото).

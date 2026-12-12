@@ -723,6 +723,8 @@ def main():
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & ~filters.COMMAND, __import__("vcontent").on_msg), group=-6)
     app.add_handler(CallbackQueryHandler(__import__("vcontent").on_cb, pattern=r"^vc:"), group=-7)
     app.job_queue.run_once(__import__("vcontent").pin_job, when=110)  # 12.12: закріплене «Мій контент» адмінам
+    app.add_handler(CallbackQueryHandler(__import__("vtest1212").on_cb, pattern=r"^vt:"), group=-7)  # 12.12: тест каруселі зі стоком
+    app.job_queue.run_once(__import__("vtest1212").job, when=130)
     app.add_handler(CommandHandler("karuseli", __import__("gallery2811").cmd))  # 28.11: сторінка всіх каруселей
     app.add_handler(CommandHandler("start", start, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("menu", cmd_menu, filters=filters.ChatType.PRIVATE))
