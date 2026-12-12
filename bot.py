@@ -55,7 +55,7 @@ def kb_bottom(adm=False):
     rows = [[KeyboardButton(t) for t, _ in row] for row in T.BTN_BOTTOM]
     if adm:
         rows.append([KeyboardButton(crm.BTN)])
-        rows.append(__import__("vcontent").kb_row())  # 12.12: мій контент, уроки, план
+        rows += __import__("vcontent").kb_rows()  # 12.12: мій контент, монтаж, уроки, план
     return ReplyKeyboardMarkup(rows, resize_keyboard=True, is_persistent=False)
 
 

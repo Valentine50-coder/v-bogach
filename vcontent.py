@@ -24,7 +24,14 @@ log = logging.getLogger("vcontent")
 PAGE = "https://tafijcuktetana12-coder.github.io/agents/kyshkivnyk/posts/"
 LESSONS = "https://t.me/content_tatiana_bot?start=q25"
 BTN_CONTENT, BTN_LESSONS, BTN_PLAN = "📅 МІЙ КОНТЕНТ", "🎓 УРОКИ ТЕТЯНИ", "📋 МІЙ ПЛАН"
-ROW = [BTN_CONTENT, BTN_LESSONS, BTN_PLAN]
+BTN_MONT = "🎬 МОНТАЖ ВІДЕО"
+MONT = "https://t.me/content_tatiana_bot?start=vmont"
+ROW = [BTN_CONTENT, BTN_MONT]
+ROW2 = [BTN_LESSONS, BTN_PLAN]
+MONT_TEXT = ("🎬 <b>Монтаж відео</b>\n\n"
+             "Натисніть кнопку, відкриється агент Тетяни. Надішліть туди відео, і він зробить монтаж у вашому шаблоні: "
+             "без пауз, субтитри у ваших кольорах, ключові слова вгорі, фото і кусочки відео за змістом. "
+             "Свої фото чи відео теж можна додати.\n\n<b>5 відео безкоштовно</b> ❤")
 
 CONTENT = ("📅 <b>Мій контент</b>\n\n"
            "Усі ваші каруселі на грудень і січень, <b>і ті, що вже вийшли, і заплановані</b>, на одній сторінці. "
@@ -129,8 +136,13 @@ def kb_row():
     return [KeyboardButton(t) for t in ROW]
 
 
+def kb_rows():
+    return [kb_row(), [KeyboardButton(t) for t in ROW2]]
+
+
 def kb_content():
     return M([[B("📸 Відкрити всі каруселі", url=PAGE)], [B("📌 Карусель на сьогодні", callback_data="vc:today")],
+              [B("🎬 Монтаж відео", url=MONT)],
               [B("🎓 Уроки Тетяни", url=LESSONS)], [B("📋 Мій план на грудень-січень", callback_data="vc:plan")]])
 
 
@@ -193,6 +205,9 @@ async def on_msg(update, ctx):
         raise ApplicationHandlerStop
     if t == BTN_LESSONS:
         await m.reply_text(LESSONS_TEXT, parse_mode=ParseMode.HTML, reply_markup=M([[B("🎓 Відкрити уроки", url=LESSONS)]]))
+        raise ApplicationHandlerStop
+    if t == BTN_MONT:
+        await m.reply_text(MONT_TEXT, parse_mode=ParseMode.HTML, reply_markup=M([[B("🎬 Змонтувати відео", url=MONT)]]))
         raise ApplicationHandlerStop
     if t == BTN_PLAN:
         await send_plan(ctx.bot, m.chat_id)
@@ -263,17 +278,17 @@ async def zminy_cmd(update, ctx):
 
 async def pin_job(ctx):
     """Разово (flag vc_pin1212): адмінам закріплене «Мій контент» + новий рядок меню."""
-    if db.flag_get("vc_pin1212") == "1":
+    if db.flag_get("vc_pin1212b") == "1":
         return
-    db.flag_set("vc_pin1212", "1")
+    db.flag_set("vc_pin1212b", "1")
     import crm
     import texts as T
     from telegram import ReplyKeyboardMarkup
-    rows = [[KeyboardButton(t) for t, _ in row] for row in T.BTN_BOTTOM] + [[KeyboardButton(crm.BTN)], kb_row()]
+    rows = [[KeyboardButton(t) for t, _ in row] for row in T.BTN_BOTTOM] + [[KeyboardButton(crm.BTN)]] + kb_rows()
     kb = ReplyKeyboardMarkup(rows, resize_keyboard=True, is_persistent=False)
     for a in C.ADMIN_IDS:
         try:
-            await ctx.bot.send_message(a, "Унизу в меню з'явились нові кнопки: <b>📅 МІЙ КОНТЕНТ</b>, <b>🎓 УРОКИ ТЕТЯНИ</b> і <b>📋 МІЙ ПЛАН</b> 👇",
+            await ctx.bot.send_message(a, "Унизу в меню нові кнопки: <b>📅 МІЙ КОНТЕНТ</b>, <b>🎬 МОНТАЖ ВІДЕО</b>, <b>🎓 УРОКИ ТЕТЯНИ</b> і <b>📋 МІЙ ПЛАН</b> 👇",
                                        parse_mode=ParseMode.HTML, reply_markup=kb)
             m = await ctx.bot.send_message(a, CONTENT, parse_mode=ParseMode.HTML, reply_markup=kb_content(), disable_web_page_preview=True)
             try:
