@@ -5,9 +5,13 @@
 - уроки «25 ідей для контенту» в агенті Тетяни (?start=q25 у content_tatiana_bot);
 - план роботи на грудень-січень (PLAN).
 Разово pin_job (flag vc_pin1212)."""
+import base64
 import datetime as dt
 import html
 import logging
+import os
+
+import httpx
 
 from telegram import InlineKeyboardButton as B, InlineKeyboardMarkup as M, KeyboardButton
 from telegram.constants import ParseMode
@@ -87,6 +91,28 @@ PLAN = [
     "Вчитися можна в уроках Тетяни «25 ідей для контенту»: кнопка «🎓 УРОКИ ТЕТЯНИ». "
     "А якщо щось у каруселі хочете змінити, відкрийте «📅 МІЙ КОНТЕНТ» і натисніть «✏️ Хочу змінити» ❤",
 ]
+
+
+GH_REPO = os.environ.get("GITHUB_REPO", "Valentine50-coder/v-bogach")
+GH_BRANCH = "zminy"
+
+
+async def gh_save(path, data: bytes, message):
+    """12.12: копія змін у GitHub (гілка zminy), щоб Claude щодня о 20:00 їх розбирав. Без GITHUB_TOKEN мовчки пропускає."""
+    tok = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not tok:
+        return False
+    h = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+    api = "https://api.github.com/repos/" + GH_REPO
+    async with httpx.AsyncClient(timeout=60) as c:
+        r = await c.get(f"{api}/git/ref/heads/{GH_BRANCH}", headers=h)
+        if r.status_code != 200:
+            m = await c.get(f"{api}/git/ref/heads/main", headers=h)
+            m.raise_for_status()
+            await c.post(f"{api}/git/refs", headers=h, json={"ref": f"refs/heads/{GH_BRANCH}", "sha": m.json()["object"]["sha"]})
+        r = await c.put(f"{api}/contents/{path}", headers=h, json={"message": message, "branch": GH_BRANCH,
+                                                                    "content": base64.b64encode(data).decode()})
+        return r.status_code < 300
 
 
 def is_admin(uid):
@@ -174,6 +200,17 @@ async def on_msg(update, ctx):
     with db.conn() as c:
         c.execute("INSERT INTO vc_changes (key, uid, kind, text, at) VALUES (?, ?, ?, ?, ?)",
                   (key, u.id, kind, m.text or m.caption or "", dt.datetime.now().strftime("%Y-%m-%d %H:%M")))
+    try:  # 12.12: копія в GitHub для щоденного розбору Claude о 20:00
+        now = dt.datetime.now()
+        base = f"zminy/{now:%Y-%m-%d}/{now:%H%M%S}_{key}"
+        note = f"# {key} · {p[1] if p else ''} · {p[2] if p else ''}\n\nвід {u.full_name} ({u.id}), {now:%d.%m %H:%M}\n\n{m.text or m.caption or '[' + kind + ']'}\n"
+        await gh_save(base + ".md", note.encode(), f"zminy {key}")
+        if m.photo or m.voice or m.document:
+            f = await ctx.bot.get_file((m.photo[-1] if m.photo else m.voice or m.document).file_id)
+            ext = ".jpg" if m.photo else ".ogg" if m.voice else os.path.splitext(getattr(m.document, "file_name", "") or ".bin")[1]
+            await gh_save(base + ext, bytes(await f.download_as_bytearray()), f"zminy {key} file")
+    except Exception as e:
+        log.warning("vc gh %s: %s", key, e)
     head = (f"✏️ <b>Зміни до каруселі</b> «{html.escape(p[2] if p else key)}» (<code>{key}</code>, {p[1] if p else ''})\n"
             f"від {html.escape(u.full_name or str(u.id))}:")
     for a in C.ADMIN_IDS:
