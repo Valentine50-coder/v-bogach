@@ -13,7 +13,7 @@ NICK = "@health_shvets"
 
 
 def img(path):
-    p = path if os.path.isabs(path) else (os.path.join(HERE, "stock", path) if path[:2] in ("g-", "m-")
+    p = path if os.path.isabs(path) else (os.path.join(HERE, "stock", path) if (path[:2] in ("g-", "m-") or path.startswith("px-"))
                                           else os.path.join(ROOT, "images", path))
     ext = "png" if p.endswith(".png") else "jpeg"
     with open(p, "rb") as f:
