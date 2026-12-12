@@ -55,6 +55,7 @@ def kb_bottom(adm=False):
     rows = [[KeyboardButton(t) for t, _ in row] for row in T.BTN_BOTTOM]
     if adm:
         rows.append([KeyboardButton(crm.BTN)])
+        rows.append(__import__("vcontent").kb_row())  # 12.12: мій контент, уроки, план
     return ReplyKeyboardMarkup(rows, resize_keyboard=True, is_persistent=False)
 
 
@@ -291,7 +292,10 @@ async def go_src(ctx, update_or_none, chat_id, uid, src):
 
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
-    arg = (ctx.args[0].lower() if ctx.args else "")
+    arg = (ctx.args[0] if ctx.args else "")
+    if await __import__("vcontent").start_arg(update, ctx, arg):  # 12.12: слайди в чат / зміни до каруселі (адміни)
+        return
+    arg = arg.lower()
     src = ("hochu" if arg in ("hochu", "xochu", "intensive") else "test" if arg in ("test", "diagnostyka", "diag")
            else "site" if arg == "site" else "video" if arg in ("bunt", "video", "vid")
            else "cons" if arg in ("cons", "kons", "konsultatsiya", "kyshkivnyk") else "jan" if arg in ("jan", "sichen")
@@ -715,6 +719,10 @@ def main():
         paid_fn=lambda uid: bool((db.get_user(uid) or {"int_paid": 0})["int_paid"]),
         parts_fn=lambda uid: (db.flag_get(f"inst:{uid}") or "done") != "done")
     app = Application.builder().token(C.BOT_TOKEN).post_init(post_init).build()
+    app.add_handler(CommandHandler("zminy", __import__("vcontent").zminy_cmd))  # 12.12: побажання змін до каруселей
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & ~filters.COMMAND, __import__("vcontent").on_msg), group=-6)
+    app.add_handler(CallbackQueryHandler(__import__("vcontent").on_cb, pattern=r"^vc:"), group=-7)
+    app.job_queue.run_once(__import__("vcontent").pin_job, when=110)  # 12.12: закріплене «Мій контент» адмінам
     app.add_handler(CommandHandler("karuseli", __import__("gallery2811").cmd))  # 28.11: сторінка всіх каруселей
     app.add_handler(CommandHandler("start", start, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("menu", cmd_menu, filters=filters.ChatType.PRIVATE))
