@@ -34,7 +34,8 @@ ASK = ("📝 <b>Зробити карусель з вашого тексту</b>
        "<b>Як розділити на слайди:</b> кожен слайд з нового абзацу, між слайдами <b>порожній рядок</b>. "
        "Перший рядок кожного слайда стане <b>заголовком</b>, решта текстом.\n\n"
        "<i>Перший слайд обкладинка, останній заклик. Слайдів до 10.</i>\n\n"
-       "Фото агент поставить сам, через один: ваше фото, естетика, знову ваше. Під кожним слайдом можна змінити фото ❤")
+       "Фото агент поставить сам, через один: ваше фото, естетика, знову ваше. Під кожним слайдом можна змінити фото, "
+       "виправити чи дописати текст, додати новий слайд або прибрати зайвий ❤")
 WORK = "🎨 Малюю слайди, хвилинку…"
 OWN = "📷 Надішліть фото для слайда {n} (як фото, не файлом)."
 
@@ -285,7 +286,52 @@ def st_put(st):
 
 
 def kb_slide(sid, i):
-    return M([[B("🔄 Інше фото", callback_data=f"vk:ph:{sid}:{i}"), B("📷 Своє фото", callback_data=f"vk:own:{sid}:{i}")]])
+    """22.12 (Тетяна «мусить бути редактор»): під кожним слайдом фото, текст, новий слайд, прибрати."""
+    return M([[B("🔄 Інше фото", callback_data=f"vk:ph:{sid}:{i}"), B("📷 Своє фото", callback_data=f"vk:own:{sid}:{i}")],
+              [B("✏️ Змінити текст", callback_data=f"vk:set:{sid}:{i}"), B("➕ Дописати текст", callback_data=f"vk:add:{sid}:{i}")],
+              [B("➕ Новий слайд після", callback_data=f"vk:new1:{sid}:{i}"), B("🗑 Прибрати слайд", callback_data=f"vk:del:{sid}:{i}")]])
+
+
+def slide_text(sl):
+    return (sl["head"] + ("\n" + sl["body"] if sl["body"] else "")).strip()
+
+
+def parse_slide(text):
+    ls = [x.strip() for x in EMO.sub("", text.replace("\r", "")).split("\n") if x.strip()]
+    if not ls:
+        return None
+    head, body = ls[0], "\n".join(ls[1:])
+    if not body and len(head) > 90:
+        head, body = "", head
+    return {"head": head, "body": body}
+
+
+def _shift(st, i, delta):
+    """Після вставки (delta=1, після i) чи видалення (delta=-1, слайд i) зсуваємо свої фото."""
+    own = {}
+    for k, v in st.get("own", {}).items():
+        k = int(k)
+        if delta < 0 and k == i:
+            continue
+        if delta > 0 and k > i:
+            k += 1
+        if delta < 0 and k > i:
+            k -= 1
+        own[str(k)] = v
+    st["own"] = own
+
+
+async def resend(bot, chat, st, note):
+    """Після нового чи прибраного слайда нумерація змінюється: надсилаємо всю карусель заново."""
+    st["msg"] = {}
+    for i in range(len(st["slides"])):
+        p = render(st, i)
+        with open(p, "rb") as fh:
+            m = await bot.send_photo(chat, fh, caption=f"Слайд {i + 1} з {len(st['slides'])}", reply_markup=kb_slide(st["sid"], i),
+                                     read_timeout=120, write_timeout=120)
+        st["msg"][str(i)] = m.message_id
+    st_put(st)
+    await bot.send_message(chat, note, parse_mode=ParseMode.HTML, reply_markup=kb_end(st["sid"]))
 
 
 def kb_end(sid):
@@ -318,7 +364,7 @@ async def make(bot, chat, text):
         await wm.delete()
     except Exception:
         pass
-    await bot.send_message(chat, "✨ <b>Карусель готова!</b>\n\nМожна змінити фото під будь-яким слайдом. "
+    await bot.send_message(chat, "✨ <b>Карусель готова!</b>\n\nПід кожним слайдом можна змінити фото, виправити чи дописати текст, додати слайд або прибрати. "
                            "Коли все подобається, заберіть слайди альбомом або файлами ❤", parse_mode=ParseMode.HTML,
                            reply_markup=kb_end(sid))
 
@@ -353,6 +399,7 @@ async def on_msg(update, ctx):
     if t == BTN:
         ctx.user_data["vk_wait"] = True
         ctx.user_data.pop("vk_own", None)
+        ctx.user_data.pop("vk_edit", None)
         await m.reply_text(ASK, parse_mode=ParseMode.HTML)
         raise ApplicationHandlerStop
     own = ctx.user_data.get("vk_own")
@@ -369,6 +416,36 @@ async def on_msg(update, ctx):
             ctx.user_data.pop("vk_own", None)
             await redraw(ctx.bot, m.chat_id, st, i)
             await m.reply_text(f"Готово, слайд {i + 1} з вашим фото ✅ Фото збережено, агент ставитиме його і в наступні каруселі ❤")
+        raise ApplicationHandlerStop
+    ed = ctx.user_data.get("vk_edit")
+    if ed and t and not t.startswith("/"):
+        sid, i, mode = ed
+        st = st_get(sid)
+        ctx.user_data.pop("vk_edit", None)
+        if st:
+            new = parse_slide(m.text)
+            if not new:
+                await m.reply_text("Текст порожній, нічого не змінила ❤")
+                raise ApplicationHandlerStop
+            if mode == "set":
+                st["slides"][i] = new
+                st_put(st)
+                await redraw(ctx.bot, m.chat_id, st, i)
+                await m.reply_text(f"✅ Текст слайда {i + 1} змінено, слайд вище оновлено")
+            elif mode == "add":
+                sl = st["slides"][i]
+                sl["body"] = (sl["body"] + "\n" + EMO.sub("", m.text).strip()).strip()
+                st_put(st)
+                await redraw(ctx.bot, m.chat_id, st, i)
+                await m.reply_text(f"✅ Дописала текст на слайд {i + 1}, слайд вище оновлено")
+            elif mode == "new":
+                if len(st["slides"]) >= MAXS:
+                    await m.reply_text("У каруселі вже 10 слайдів, більше Instagram не дає ❤")
+                    raise ApplicationHandlerStop
+                st["slides"].insert(i + 1, new)
+                st["ph"].insert(i + 1, st["ph"][i] + 2)
+                _shift(st, i, 1)
+                await resend(ctx.bot, m.chat_id, st, f"✅ Додала новий слайд {i + 2}. Ось уся карусель заново 👆")
         raise ApplicationHandlerStop
     if ctx.user_data.get("vk_wait") and t and not t.startswith("/"):
         ctx.user_data.pop("vk_wait", None)
@@ -402,9 +479,35 @@ async def on_cb(update, ctx):
         st["ph"][i] += 1
         st_put(st)
         await redraw(ctx.bot, chat, st, i)
+    elif d[1] in ("set", "add", "new1"):
+        await q.answer()
+        i = int(d[3])
+        mode = {"set": "set", "add": "add", "new1": "new"}[d[1]]
+        ctx.user_data["vk_edit"] = (st["sid"], i, mode)
+        ctx.user_data.pop("vk_own", None)
+        if mode == "set":
+            await ctx.bot.send_message(chat, f"✏️ <b>Текст слайда {i + 1}</b>\n\nНатисніть на текст нижче, він скопіюється. "
+                                       "Виправте, як хочете, і надішліть мені. <i>Перший рядок буде заголовком.</i>\n\n"
+                                       f"<code>{html.escape(slide_text(st['slides'][i]))}</code>", parse_mode=ParseMode.HTML)
+        elif mode == "add":
+            await ctx.bot.send_message(chat, f"➕ Напишіть, що дописати на слайд {i + 1}. Текст стане внизу, після того, що вже є.")
+        else:
+            await ctx.bot.send_message(chat, f"➕ Напишіть текст нового слайда, він стане після слайда {i + 1}. "
+                                       "Перший рядок буде заголовком.")
+    elif d[1] == "del":
+        i = int(d[3])
+        if len(st["slides"]) <= 2:
+            await q.answer("Менше двох слайдів не можна ❤", show_alert=True)
+            raise ApplicationHandlerStop
+        await q.answer("Прибираю…")
+        st["slides"].pop(i)
+        st["ph"].pop(i)
+        _shift(st, i, -1)
+        await resend(ctx.bot, chat, st, f"🗑 Слайд {i + 1} прибрала. Ось уся карусель заново 👆")
     elif d[1] == "own":
         await q.answer()
         ctx.user_data["vk_own"] = (st["sid"], int(d[3]))
+        ctx.user_data.pop("vk_edit", None)
         await ctx.bot.send_message(chat, OWN.format(n=int(d[3]) + 1))
     elif d[1] in ("all", "files"):
         await q.answer()
@@ -441,7 +544,7 @@ async def ann_job(ctx):
                                        "Натисніть унизу <b>«📝 ЗРОБИТИ КАРУСЕЛЬ»</b> і надішліть свій текст. Кожен слайд з нового абзацу, "
                                        "між слайдами порожній рядок, перший рядок слайда = заголовок.\n\n"
                                        "Агент намалює слайди в дизайні Тетяни у ваших кольорах, фото через один: <i>ваше, естетика, знову ваше</i>. "
-                                       "Під кожним слайдом <b>«🔄 Інше фото»</b> і <b>«📷 Своє фото»</b> ❤",
+                                       "Під кожним слайдом можна <b>змінити фото</b> (інше або своє), <b>виправити чи дописати текст</b>, <b>додати новий слайд</b> або <b>прибрати</b> зайвий ❤",
                                        parse_mode=ParseMode.HTML, reply_markup=kb)
         except Exception as e:
             log.warning("vkar ann %s: %s", a, e)
