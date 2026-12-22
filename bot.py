@@ -722,6 +722,9 @@ def main():
     app.add_handler(CommandHandler("zminy", __import__("vcontent").zminy_cmd))  # 12.12: побажання змін до каруселей
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & ~filters.COMMAND, __import__("vcontent").on_msg), group=-6)
     app.add_handler(CallbackQueryHandler(__import__("vcontent").on_cb, pattern=r"^vc:"), group=-7)
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & ~filters.COMMAND, __import__("vkar").on_msg), group=-7)  # 22.12: каруселі з тексту
+    app.add_handler(CallbackQueryHandler(__import__("vkar").on_cb, pattern=r"^vk:"), group=-8)
+    app.job_queue.run_once(__import__("vkar").ann_job, when=130)
     app.job_queue.run_once(__import__("vcontent").pin_job, when=110)  # 12.12: закріплене «Мій контент» адмінам
     app.add_handler(CallbackQueryHandler(__import__("vtest1212").on_cb, pattern=r"^vt:"), group=-7)  # 12.12: тест каруселі зі стоком
     app.job_queue.run_once(__import__("vtest1212").job, when=130)

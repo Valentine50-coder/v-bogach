@@ -137,7 +137,7 @@ def kb_row():
 
 
 def kb_rows():
-    return [kb_row(), [KeyboardButton(t) for t in ROW2]]
+    return [kb_row(), [KeyboardButton(t) for t in ROW2], __import__("vkar").kb_row()]  # 22.12: каруселі з її тексту
 
 
 def kb_content():
