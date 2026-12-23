@@ -21,7 +21,7 @@ import config as C
 import db
 
 log = logging.getLogger("vcontent")
-PAGE = "https://tafijcuktetana12-coder.github.io/agents/kyshkivnyk/posts/"
+PAGE = "https://tafijcuktetana12-coder.github.io/agents/kyshkivnyk/posts/?v=2312"
 LESSONS = "https://t.me/content_tatiana_bot?start=q25"
 BTN_CONTENT, BTN_LESSONS, BTN_PLAN = "📅 МІЙ КОНТЕНТ", "🎓 УРОКИ ТЕТЯНИ", "📋 МІЙ ПЛАН"
 BTN_MONT = "🎬 МОНТАЖ ВІДЕО"
