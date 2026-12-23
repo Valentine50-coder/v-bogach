@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="nav"><button id="pv">← Назад</button><button id="nx">Далі →</button></div>
 <div class="acts"><button class="cp" id="cp">📋 Скопіювати опис</button><a class="b2" id="tg" target="_blank" rel="noopener">📲 Надіслати слайди в чат</a><a class="b2 ch" id="zm" target="_blank" rel="noopener">✏️ Хочу змінити</a></div>
 <p class="tip" id="msg">«Хочу змінити»: агент запитає, що саме змінити (текст, фото на першому слайді, будь-що), і передасть Тетяні.</p>
-<div class="cap" id="cap"></div>
+<div class="cap" id="cap"></div><div id="mo"></div>
 </div></div>
 <script type="application/json" id="data">__DATA__</script>
 <script>
@@ -115,6 +115,7 @@ function open(n){cur=D.days.find(d=>d.n===n);if(!cur)return;
  document.getElementById('mm').textContent=`${dl(cur)} · ${cur.sl.length} слайдів · ${out(cur)?'вийшла':'запланована'}`;document.getElementById('tg').href=D.bot+'?start=sl_'+cur.k;document.getElementById('zm').href=D.bot+'?start=zm_'+cur.k;
  document.getElementById('sl').innerHTML=cur.sl.map(s=>`<img src="${esc(s)}" alt="">`).join('');
  document.getElementById('cap').innerHTML=rich(cur.cap);
+ document.getElementById('mo').innerHTML=cur.mo?`<h3 style="margin:18px 0 6px;font-size:16px">${esc(cur.mot)}</h3><video controls playsinline preload="none" src="${esc(cur.mo)}" style="width:min(100%,340px);border-radius:12px;display:block;background:#000"></video>${cur.moc?`<div class="cap">${esc(cur.moc)}</div>`:''}`:'';
  document.getElementById('cp').textContent='📋 Скопіювати опис';
  document.getElementById('ov').hidden=false;document.getElementById('x').focus()}
 const close=()=>{document.getElementById('ov').hidden=true};

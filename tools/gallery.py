@@ -20,6 +20,15 @@ import instaposts as I  # noqa: E402
 BOT = "https://t.me/valentina_shvets_bot"
 
 
+def _vid(src, out, name):
+    import subprocess
+    dst = os.path.join(out, name)
+    if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", "scale=540:-2", "-c:v", "libx264", "-crf", "28", "-preset", "veryfast",
+                        "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", dst], check=True)
+    return name
+
+
 def main(agents):
     out = os.path.join(agents, "kyshkivnyk", "posts")
     os.makedirs(os.path.join(out, "img"), exist_ok=True)
@@ -43,7 +52,17 @@ def main(agents):
             continue
         t = re.sub(r"\s*\((?:слово|без)[^)]*\)\s*$", "", title).strip(" «»")
         t = re.sub(r"^[^\wА-Яа-яІіЇїЄєҐґ«]+", "", t).strip(" «»")
-        days.append({"n": len(days) + 1, "k": key, "at": at.replace(" ", "T"), "t": t, "sl": sl, "cap": cap})
+        days.append({"n": len(days) + 1, "k": key, "at": at.replace(" ", "T"), "t": t, "sl": sl, "cap": cap, "mo": "", "mot": "", "moc": ""})
+        v = os.path.join(R, "images", "posts", f"{key}_1.mp4")
+        if os.path.exists(v):
+            days[-1].update(mo=_vid(v, out, f"img/{key}.mp4"), mot="Відео-обкладинка")
+    ad = os.path.join(R, "media", "ad_intensyv.mp4")  # 23.12: рекламний рілс інтенсиву (vad2312)
+    tgt = next((d for d in days if d["at"][:10] == "2026-12-23"), None)
+    if os.path.exists(ad) and tgt:
+        import ast
+        cap = next(ast.literal_eval(n.value) for n in ast.parse(open(os.path.join(R, "vad2312.py"), encoding="utf-8").read()).body
+                   if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "CAPTION")
+        tgt.update(mo=_vid(ad, out, "img/ad_intensyv.mp4"), mot="Рекламний рілс інтенсиву «Здоровий кишківник»", moc=cap)
     ban = []
     for i, f in enumerate(["cons_valentyna.jpg", "start.jpg", "advent/xmas_cons.jpg", "suprovid.jpg"]):
         src = os.path.join(R, "images", f)
@@ -57,7 +76,7 @@ def main(agents):
     page = (tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
             .replace("__ACC__", data["acc"]).replace("__TITLE__", "Мої каруселі · Валентина"))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page)
-    keep = {s for d in days for s in d["sl"]} | set(ban)
+    keep = {s for d in days for s in d["sl"]} | set(ban) | {d["mo"] for d in days if d["mo"]}
     for f in os.listdir(os.path.join(out, "img")):
         if f"img/{f}" not in keep:
             os.remove(os.path.join(out, "img", f))
