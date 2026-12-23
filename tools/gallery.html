@@ -95,11 +95,12 @@ const rich=s=>esc(s).replace(/&lt;(\/?)(b|i|u)&gt;/g,'<$1$2>');
 const plain=s=>{const t=document.createElement('div');t.innerHTML=rich(s);return t.textContent};
 const title=d=>d.t;
 const P=D.days.filter(d=>d.sl.length);
-let cur=null,view=(location.hash||'#plan').slice(1);
+const VW=()=>{const ok=['plan','reels','stories','ch','grid','how'],h=location.hash.slice(1).split('&')[0],q=new URLSearchParams(location.search).get('t');return ok.includes(h)?h:ok.includes(q)?q:'plan'};
+let cur=null,view=VW();
 document.getElementById('lb').textContent=D.label;
 document.getElementById('ban').innerHTML=D.ban.map(s=>`<img src="${esc(s)}" alt="">`).join('');
 if(!D.ban.length)document.getElementById('ban').hidden=true;
-{const o=P.filter(d=>new Date()>=new Date(d.at)).length;document.getElementById('stat').innerHTML=`<div><b>${P.length}</b>каруселей</div><div><b>${o}</b>вийшли</div><div><b>${P.length-o}</b>заплановані</div>`;}
+{const o=P.filter(d=>new Date()>=new Date(d.at)).length;document.getElementById('stat').innerHTML=`<div><b>${P.length}</b>каруселей</div><div><b>${o}</b>вийшли</div><div><b>${P.length-o}</b>заплановані</div>`+((D.mults||[]).length?`<div><b>${D.mults.length}</b>мультиків</div>`:'');}
 document.getElementById('pr').parentNode.hidden=true;
 const main=document.getElementById('main');
 const NOW=new Date();const out=d=>NOW>=new Date(d.at);const dl=d=>{const x=new Date(d.at);return x.getDate()+" "+["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"][x.getMonth()]+", "+d.at.slice(11,16)};
@@ -112,8 +113,9 @@ function how(){main.innerHTML=`<div class="how"><h2>Як опублікуват�
 <li>В Instagram створіть допис, виберіть слайди по порядку і вставте опис.</li>
 <li>Опублікуйте, а за пів години відповідайте на коментарі: так допис показують більшій кількості людей.</li></ol>
 </div>`}
-const RL=P.filter(d=>d.mo);
-function reels(){main.innerHTML=RL.length?`<div class="rl">${RL.map(d=>`<div><small style="color:var(--mut)">${dl(d)} · ${out(d)?'вийшов':'чекає'}</small><h3 style="margin:6px 0 10px;font-size:16px">${esc(d.mot||title(d))}</h3><video controls playsinline preload="none" poster="${esc(d.sl[0])}" src="${esc(d.mo)}"></video>${d.moc?`<div class="cap">${esc(d.moc)}</div>`:''}<button class="cp" data-n="${d.n}" style="margin-top:10px">Відкрити карусель дня</button></div>`).join('')}</div>`:'<p>Рілс поки немає.</p>'}
+const RL=P.filter(d=>d.mo),ML=D.mults||[];
+const mult=(d,i)=>`<div><small style="color:var(--mut)">${dl(d)} · ${out(d)?'вийшов':'чекає'}</small><h3 style="margin:6px 0 10px;font-size:16px">${esc(d.t)}</h3><video controls playsinline preload="none" poster="${esc(d.p)}" src="${esc(d.v)}"></video><p style="margin:10px 0">Кодове слово: <b style="color:var(--acc)">${esc(d.code)}</b></p><div class="acts"><button class="cp" data-mc="${i}">📋 Скопіювати опис</button><a class="b2" target="_blank" rel="noopener" href="${D.bot}?start=ml_${d.k}">📲 Надіслати відео в чат</a><a class="b2 ch" target="_blank" rel="noopener" href="${D.bot}?start=mz_${d.k}">✏️ Хочу змінити</a></div><div class="cap">${esc(d.cap)}</div></div>`;
+function reels(){main.innerHTML=(ML.length?`<h2 class="sec">Мультики (${ML.length})</h2><div class="rl">${ML.map(mult).join('')}</div>`:'')+(RL.length?(ML.length?'<h2 class="sec" style="margin-top:28px">Інші рілс</h2>':'')+`<div class="rl">${RL.map(d=>`<div><small style="color:var(--mut)">${dl(d)} · ${out(d)?'вийшов':'чекає'}</small><h3 style="margin:6px 0 10px;font-size:16px">${esc(d.mot||title(d))}</h3><video controls playsinline preload="none" poster="${esc(d.sl[0])}" src="${esc(d.mo)}"></video>${d.moc?`<div class="cap">${esc(d.moc)}</div>`:''}<button class="cp" data-n="${d.n}" style="margin-top:10px">Відкрити карусель дня</button></div>`).join('')}</div>`:ML.length?'':'<p>Рілс поки немає.</p>')}
 function stories(){main.innerHTML='<div class="how"><p>Сторіс поки немає. Щойно Тетяна їх підготує, вони з\'являться тут по днях ❤</p></div>'}
 function chan(){main.innerHTML='<div class="how"><p>Постів для Telegram-каналу поки немає. Коли будуть, вони з\'являться тут з часом виходу ❤</p></div>'}
 function show(){for(const b of document.querySelectorAll('#tabs button[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===view);(view==='grid'?grid:view==='how'?how:view==='reels'?reels:view==='stories'?stories:view==='ch'?chan:plan)()}
@@ -128,13 +130,13 @@ function open(n){cur=D.days.find(d=>d.n===n);if(!cur)return;
 const close=()=>{document.getElementById('ov').hidden=true};
 const step=k=>{const s=document.getElementById('sl');s.scrollBy({left:k*s.clientWidth*.8,behavior:'smooth'})};
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;history.replaceState(null,'','#'+view);show()});
-main.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)open(+b.dataset.n)});
+main.addEventListener('click',async e=>{const c=e.target.closest('[data-mc]');if(c){try{await navigator.clipboard.writeText(ML[+c.dataset.mc].cap);c.textContent='Скопійовано ❤'}catch(_){getSelection().selectAllChildren(c.parentNode.nextElementSibling);c.textContent='Текст виділено, скопіюйте'}return}const b=e.target.closest('[data-n]');if(b)open(+b.dataset.n)});
 document.getElementById('x').onclick=close;
 document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.getElementById('pv').onclick=()=>step(-1);document.getElementById('nx').onclick=()=>step(1);
 document.addEventListener('keydown',e=>{if(document.getElementById('ov').hidden)return;if(e.key==='Escape')close();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 document.getElementById('cp').onclick=async()=>{const b=document.getElementById('cp'),t=plain(cur.cap);try{await navigator.clipboard.writeText(t);b.textContent='Скопійовано ❤'}catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById('cap'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Текст виділено, скопіюйте'}};
-addEventListener('hashchange',()=>{view=(location.hash||'#plan').slice(1);show()});
+addEventListener('hashchange',()=>{view=VW();show()});
 show();
 }
 </script>

@@ -29,6 +29,20 @@ def _vid(src, out, name):
     return name
 
 
+def mults(out):
+    """23.12: мультики (multyky_data) у вкладку «Рілс»: відео, опис, кодове слово, дата."""
+    import subprocess
+    import multyky_data as MD
+    res = []
+    for i, p in enumerate(MD.POSTS):
+        k, src = p["key"], os.path.join(R, p["video"])
+        v, im = _vid(src, out, f"img/ml_{k}.mp4"), f"img/ml_{k}.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(p["poster"]), "-i", src, "-frames:v", "1", "-vf", "scale=480:-2",
+                        "-q:v", "5", os.path.join(out, im)], check=True)
+        res.append({"k": k, "at": MD.when(i).isoformat(), "t": p["title"], "code": p["code"], "cap": p["text"], "v": v, "p": im})
+    return res
+
+
 def main(agents):
     out = os.path.join(agents, "kyshkivnyk", "posts")
     os.makedirs(os.path.join(out, "img"), exist_ok=True)
@@ -71,12 +85,12 @@ def main(agents):
             im.thumbnail((560, 560))
             im.save(os.path.join(out, "img", f"b{i}.jpg"), quality=72)
             ban.append(f"img/b{i}.jpg")
-    data = {"label": "Валентина Швець · нутриціолог", "acc": "#1F8A5B", "ban": ban, "days": days, "bot": BOT}
+    data = {"label": "Валентина Швець · нутриціолог", "acc": "#1F8A5B", "ban": ban, "days": days, "bot": BOT, "mults": mults(out)}
     tpl = open(os.path.join(os.path.dirname(__file__), "gallery.html"), encoding="utf-8").read()
     page = (tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
             .replace("__ACC__", data["acc"]).replace("__TITLE__", "Мої каруселі · Валентина"))
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page)
-    keep = {s for d in days for s in d["sl"]} | set(ban) | {d["mo"] for d in days if d["mo"]}
+    keep = {s for d in days for s in d["sl"]} | set(ban) | {d["mo"] for d in days if d["mo"]} | {m[x] for m in data["mults"] for x in "vp"}
     for f in os.listdir(os.path.join(out, "img")):
         if f"img/{f}" not in keep:
             os.remove(os.path.join(out, "img", f))

@@ -293,6 +293,8 @@ async def go_src(ctx, update_or_none, chat_id, uid, src):
 async def start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     arg = (ctx.args[0] if ctx.args else "")
+    if await __import__("multyky").start_arg(update, ctx, arg):  # 23.12: мультик у чат / зміни до мультика (адміни)
+        return
     if await __import__("vcontent").start_arg(update, ctx, arg):  # 12.12: слайди в чат / зміни до каруселі (адміни)
         return
     arg = arg.lower()
@@ -731,6 +733,8 @@ def main():
     app.add_handler(CallbackQueryHandler(__import__("vad2312").on_cb, pattern=r"^vad:"), group=-7)  # 23.12: рекламний ролик інтенсиву
     app.job_queue.run_once(__import__("vad2312").job, when=140)
     app.job_queue.run_once(__import__("vpage2312").job, when=170)  # 23.12: сторінка контенту з вкладками
+    app.add_handler(CallbackQueryHandler(__import__("multyky").on_cb, pattern=r"^ml:"), group=-7)  # 23.12: мультики
+    app.job_queue.run_repeating(__import__("multyky").job, interval=300, first=200)  # 23.12: мультик дня о 12:00
     app.add_handler(CommandHandler("karuseli", __import__("gallery2811").cmd))  # 28.11: сторінка всіх каруселей
     app.add_handler(CommandHandler("start", start, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("menu", cmd_menu, filters=filters.ChatType.PRIVATE))
