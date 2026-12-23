@@ -44,7 +44,7 @@ def kb(key):
 
 async def send_one(bot, chat, i):
     p = POSTS[i]
-    fid = db.flag_get(f"ml_fid:{p['key']}")
+    fid = db.flag_get(f"ml_fid2:{p['key']}")
     cap = f"🎬 <b>Мультик дня {i + 1} з {len(POSTS)}</b>\n«{html.escape(p['title'])}»"
     kw = dict(caption=cap, parse_mode=ParseMode.HTML, supports_streaming=True, read_timeout=180, write_timeout=180)
     if fid:
@@ -53,7 +53,7 @@ async def send_one(bot, chat, i):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), p["video"]), "rb") as f:
             m = await bot.send_video(chat, f, **kw)
         if m.video:
-            db.flag_set(f"ml_fid:{p['key']}", m.video.file_id)
+            db.flag_set(f"ml_fid2:{p['key']}", m.video.file_id)
     await bot.send_message(chat, "📝 <b>Опис</b> (натисніть, щоб скопіювати):\n\n<code>" + html.escape(p["text"]) + "</code>\n\n"
                            f"🔑 <b>Кодове слово в коментарях:</b> <code>{p['code']}</code>",
                            parse_mode=ParseMode.HTML, reply_markup=kb(p["key"]))

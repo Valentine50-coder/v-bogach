@@ -1,5 +1,8 @@
 # CLAUDE.md: агент Валентини Швець (v-bogach), читай першим
 
+- ОБОВ'ЯЗКОВО (Тетяна, 23.12.2026): Валентина Швець health-коуч, а НЕ нутриціолог, вона на це дуже злиться. Ніде не писати «нутриціолог»: ні в текстах, ні в ключових словах під постами, ні на слайдах, відео й сторінках. Писати «health-коуч».
+- Тетяна, 23.12.2026: не писати «Я розумію цю думку» («так говорить штучний»). Нормальна людина каже: «Я добре вас розумію».
+- 23.12.2026: 22 заплановані каруселі (i12-j14, k20, k13-k16) перезібрано. Назви й описи беруться з posts2312.py (перекриває instaposts.py), правити там і в agents/kyshkivnyk/posts/index.html.
 - Логін агента: @valentina_shvets_bot (valentina_help_bot чужий!). Сайт: з 12.11 https://tafijcuktetana12-coder.github.io/agents/kyshkivnyk/ (репозиторій tafijcuktetana12-coder/agents, папка kyshkivnyk; на Netlify glittering-mooncake-8f3227 закінчились кредити, стара версія).
 - Власниця репозиторію: Valentine50-coder. Код веде Claude Тетяни (tafijcuktetana12-coder співавтор, Claude GitHub App встановлено на v-bogach).
 - Хостинг: Railway (акаунт Валентини, Limited Trial; Hobby вмикається вручну). Кожен пуш у main = перезапуск.

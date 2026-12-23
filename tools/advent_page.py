@@ -62,11 +62,11 @@ font-weight:800;font-size:17px;box-shadow:0 8px 16px rgba(29,91,60,.25);transiti
 <span class="tag">АДВЕНТ · ГРУДЕНЬ</span>
 <h1>ЗДОРОВІ СВЯТА</h1>
 <div class="h2"><i>без зайвих кг та проблем в ШКТ</i></div>
-<p class="sub">31 віконце: корисні святкові рецепти, поради, як відсвяткувати без наслідків, і подарунки 🎁 від вашого хелс-коуча, нутриціолога Валентини Швець ❤️</p>
+<p class="sub">31 віконце: корисні святкові рецепти, поради, як відсвяткувати без наслідків, і подарунки 🎁 від вашого health-коуча Валентини Швець ❤️</p>
 <div class="info" id="info"></div>
 <div class="grid" id="grid"></div>
 <div class="legend">🎁 Подарунки на Миколая, Святвечір і Різдво · кожне віконце відкривається у свій день о 9:00</div>
-<div class="note">Валентина Швець · нутриціолог, health-коуч</div>
+<div class="note">Валентина Швець · health-коуч</div>
 </div>
 <div class="ov" id="ov" onclick="if(event.target.id==='ov')cl()"><div class="card" id="card"></div></div>
 <script>

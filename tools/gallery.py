@@ -85,7 +85,7 @@ def main(agents):
             im.thumbnail((560, 560))
             im.save(os.path.join(out, "img", f"b{i}.jpg"), quality=72)
             ban.append(f"img/b{i}.jpg")
-    data = {"label": "Валентина Швець · нутриціолог", "acc": "#1F8A5B", "ban": ban, "days": days, "bot": BOT, "mults": mults(out)}
+    data = {"label": "Валентина Швець · health-коуч", "acc": "#1F8A5B", "ban": ban, "days": days, "bot": BOT, "mults": mults(out)}
     tpl = open(os.path.join(os.path.dirname(__file__), "gallery.html"), encoding="utf-8").read()
     page = (tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
             .replace("__ACC__", data["acc"]).replace("__TITLE__", "Мої каруселі · Валентина"))
