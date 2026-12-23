@@ -730,6 +730,7 @@ def main():
     app.job_queue.run_once(__import__("vtest1212").job, when=130)
     app.add_handler(CallbackQueryHandler(__import__("vad2312").on_cb, pattern=r"^vad:"), group=-7)  # 23.12: рекламний ролик інтенсиву
     app.job_queue.run_once(__import__("vad2312").job, when=140)
+    app.job_queue.run_once(__import__("vpage2312").job, when=170)  # 23.12: сторінка контенту з вкладками
     app.add_handler(CommandHandler("karuseli", __import__("gallery2811").cmd))  # 28.11: сторінка всіх каруселей
     app.add_handler(CommandHandler("start", start, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("menu", cmd_menu, filters=filters.ChatType.PRIVATE))

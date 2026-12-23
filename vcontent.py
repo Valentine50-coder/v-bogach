@@ -141,7 +141,7 @@ def kb_rows():
 
 
 def kb_content():
-    return M([[B("📸 Відкрити всі каруселі", url=PAGE)], [B("📌 Карусель на сьогодні", callback_data="vc:today")],
+    return M([[B("📖 Мій контент: пости, рілс, сторіс", web_app=__import__("telegram").WebAppInfo(PAGE))], [B("📌 Карусель на сьогодні", callback_data="vc:today")],
               [B("🎬 Монтаж відео", url=MONT)],
               [B("🎓 Уроки Тетяни", url=LESSONS)], [B("📋 Мій план на грудень-січень", callback_data="vc:plan")]])
 
