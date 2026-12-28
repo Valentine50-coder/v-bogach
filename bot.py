@@ -735,6 +735,7 @@ def main():
     app.job_queue.run_once(__import__("vpage2312").job, when=170)  # 23.12: сторінка контенту з вкладками
     app.add_handler(CallbackQueryHandler(__import__("multyky").on_cb, pattern=r"^ml:"), group=-7)  # 23.12: мультики
     app.job_queue.run_repeating(__import__("multyky").job, interval=300, first=200)  # 23.12: мультик дня о 12:00
+    app.job_queue.run_once(__import__("ml2812").job, when=160)  # 28.12: «додано ще один мультик» (разово)
     app.add_handler(CommandHandler("karuseli", __import__("gallery2811").cmd))  # 28.11: сторінка всіх каруселей
     app.add_handler(CommandHandler("start", start, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("menu", cmd_menu, filters=filters.ChatType.PRIVATE))
