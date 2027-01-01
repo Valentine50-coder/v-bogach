@@ -77,9 +77,8 @@ RES = {
            "Інтенсив саме для тих, хто хоче <b>завжди мати здоровий кишківник і профілактувати проблеми</b>."),
 }
 OFFER = ("<b>Що робити далі?</b>\n\n"  # 19.11: нова стратегія (jan.py)
-         "Якщо допомога потрібна <b>вже зараз</b>, запишіться на <b>індивідуальну консультацію</b> зі знижкою 50% "
-         "<i>(до 31 грудня)</i>: Валентина особисто розбере вашу ситуацію.\n\n"
-         f"А на інтенсив <b>«{C.INTENSIVE_NAME}»</b> зараз іде <b>запис у групу на січень</b>. Вартість участі: <code>350 грн</code> до 30 листопада, <code>499 грн</code> з 1 по 31 грудня <i>(з січня 1748 грн)</i> 🔥\n\n"
+         "[CONS] Валентина особисто розбере вашу ситуацію.\n\n"
+         f"А на інтенсив <b>«{C.INTENSIVE_NAME}»</b> зараз іде <b>запис у групу на січень</b>. [PRICE]\n\n"
          "<i>Ви отримаєте чіткий план відновлення саме для вашої ситуації.</i>")
 DISCLAIMER = "<i>Діагностика має інформаційний характер і не замінює консультації лікаря.</i>"
 ZONE_NAMES = {"zakrep": "закрепи", "meteo": "здуття/мікробіом", "skin": "шкіра/енергія", "nerv": "стрес/СРК", "ok": "все добре"}
@@ -150,7 +149,7 @@ async def on_cb(q, ctx, data, notify_admins, kb_offer, bottom_fn=None):
         await send_photo(ctx.bot, chat, img)
         await ctx.bot.send_message(chat, text, parse_mode="HTML",          # з першим результатом повертаємо меню
                                    reply_markup=bottom_fn() if (n == 0 and bottom_fn) else None)
-    await ctx.bot.send_message(chat, OFFER, reply_markup=kb_offer(), parse_mode="HTML")
+    await ctx.bot.send_message(chat, __import__("jan").fill(OFFER), reply_markup=kb_offer(), parse_mode="HTML")
     u = q.from_user
     lines = [f"{k + 1}. {QUESTIONS[k][1][a][0]}" for k, a in enumerate(ans)]
     hot = " 🔥" if "ok" not in zones else ""

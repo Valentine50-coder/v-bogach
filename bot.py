@@ -121,7 +121,7 @@ async def show_section(ctx, chat_id, code):
                 [B(T.BTN_MENU, callback_data="menu")]])
         await ctx.bot.send_message(chat_id, getattr(T, attr), reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
         return
-    await ctx.bot.send_message(chat_id, getattr(T, attr) + T.URGENT, reply_markup=kb_section(), parse_mode="HTML")
+    await ctx.bot.send_message(chat_id, jan.fill(getattr(T, attr) + T.URGENT), reply_markup=kb_section(), parse_mode="HTML")
 
 
 def kb_int_menu():
@@ -180,21 +180,21 @@ async def funnel_intensive(ctx, chat_id):
         await ctx.bot.send_message(chat_id, T.INT_AUTHOR, parse_mode="HTML")
     for part in (T.INT_FOR, T.INT_PROGRAM, T.INT_GET):
         await ctx.bot.send_message(chat_id, part, parse_mode="HTML")
-    await ctx.bot.send_message(chat_id, T.INT_TERMS + T.URGENT, reply_markup=kb_intensive(), parse_mode="HTML")
+    await ctx.bot.send_message(chat_id, jan.fill(T.INT_TERMS + T.URGENT), reply_markup=kb_intensive(), parse_mode="HTML")
 
 
 async def intensive_card(ctx, chat_id):
     """Картка інтенсиву як в Ані: фото, коротко, розділи кнопками."""
     await send_photo(ctx, chat_id, "card_launch.jpg")
     await ctx.bot.send_message(chat_id, T.INT_1, parse_mode="HTML", reply_markup=bottom(ctx, chat_id))
-    await ctx.bot.send_message(chat_id, T.INT_MENU + T.URGENT, reply_markup=kb_int_menu(), parse_mode="HTML")
+    await ctx.bot.send_message(chat_id, jan.fill(T.INT_MENU + T.URGENT), reply_markup=kb_int_menu(), parse_mode="HTML")
 
 
 async def funnel_site(ctx, chat_id):
     """З сайту: людина вже все прочитала, тут коротко, оплата і питання до Валентини."""
     if not await send_photo(ctx, chat_id, "card_launch.jpg", T.SITE_HELLO, bottom(ctx, chat_id)):
         await ctx.bot.send_message(chat_id, T.SITE_HELLO, parse_mode="HTML", reply_markup=bottom(ctx, chat_id))
-    await ctx.bot.send_message(chat_id, T.SITE_OFFER + T.URGENT, parse_mode="HTML", reply_markup=M([
+    await ctx.bot.send_message(chat_id, jan.fill(T.SITE_OFFER + T.URGENT), parse_mode="HTML", reply_markup=M([
         [B(T.BTN_GO_PAY, callback_data="pay")],
         [kb_ask()],
         [B("Ще раз про інтенсив", callback_data="int")]]))

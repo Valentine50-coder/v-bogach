@@ -24,10 +24,12 @@ log = logging.getLogger("jan")
 TZ = ZoneInfo("Europe/Kyiv")
 BOOK, EARLY, FULL, SEATS = 350, 750, C.INTENSIVE_AMOUNT, 20  # старі (бронь/750/1444), лишились для старих станів
 # 27.11 (Валентина): ціна участі в січневому інтенсиві без доплат: до 30.11 350, 1-31.12 499, з січня 1748
-P_NOV, P_DEC, P_AFTER = 350, 499, 1748
-NOV_END = datetime(2026, 11, 30, 23, 59, 59, tzinfo=TZ)
-DEC_END = datetime(2026, 12, 31, 23, 59, 59, tzinfo=TZ)
-PRICE_LINE = "Вартість участі: <code>350 грн</code> до 30 листопада, <code>499 грн</code> з 1 по 31 грудня <i>(з січня 1748 грн)</i>"
+# 1.01.2027 (Валентина): ЄДИНЕ місце з ціною інтенсиву. (діє включно до, ціна, «напис знижки»); після останньої дати = P_FULL.
+# Тексти беруть ціну в момент відправки через fill(): [PRICE], [URGENT], [CONS]. Щоб змінити ціну, правити тільки PRICES.
+P_FULL = 1748
+PRICES = [(datetime(2027, 1, 7, 23, 59, 59, tzinfo=TZ), 524, "зі знижкою 70% до 7 січня")]
+PRICE_LINE = "[PRICE]"
+ADV_END = datetime(2026, 12, 31, 23, 59, 59, tzinfo=TZ)  # ціна адвенту 159 діяла до 31.12
 ADV_BOOK = 159  # 26.11 (Валентина через Тетяну): бронь за спецціною для адвенту «Здорові свята», kind jba
 CONS_UNTIL = datetime(2026, 12, 31, 23, 59, tzinfo=TZ)  # 27.11: знижка 50% на все до 31.12 (Валентина)
 _BG = set()
@@ -36,19 +38,17 @@ _BG = set()
 BTN_CONS = "📅 ЗАПИСАТИСЬ НА КОНСУЛЬТАЦІЮ"
 BTN_JAN = "🧠 Група на січень"
 BTN_BOOK = "Оплатити участь"
-CLOSED = ("<b>Увага: набір учасників інтенсиву на листопад закрито</b> ❗️\n\n"
-          "Наразі йде <b>запис у групу на січень</b>. " + PRICE_LINE + " 🔥")
-CONS_LINE = ("Якщо вам уже зараз потрібна допомога, можете записатись на <b>індивідуальну консультацію Валентини "
-             "з 50% знижкою</b> <i>(до 31 грудня)</i> ‼️")
-ANNOUNCE = CLOSED + "\n\n" + CONS_LINE
+CLOSED = "Наразі йде <b>запис у групу на січень</b> 🔥"
+CONS_LINE = "[CONS]"
+ANNOUNCE = CLOSED + "\n\n" + PRICE_LINE + "\n\n" + CONS_LINE
 JAN_TERMS = ("<b>ГРУПА НА СІЧЕНЬ</b>\n\n"
              "<b>НА ВАС ЧЕКАЄ:</b>\n"
              "‼️ Спеціальний <b>Telegram-канал</b> із відео, гайдами, рецептами <b>з доступом назавжди</b>\n"
              "✓ Постійно діючий чат підтримки з авторкою та тренерами\n"
              "✓ Повноцінний курс + мініконсультації + супровід\n\n"
              + PRICE_LINE)
-URGENT = "\n\n‼️ <b>Ціна росте:</b> <i>350 грн тільки до 30 листопада, у грудні 499, з січня 1748</i> ❗"
-PAY_CHOICE = ("<b>Участь у групі на січень зараз коштує</b> <code>{full} грн</code> <i>(з січня 1748 грн)</i>. Без жодних доплат.\n\n"
+URGENT = "[URGENT]"
+PAY_CHOICE = ("<b>Участь у групі на січень.</b> [PRICE] Без жодних доплат.\n\n"
               "<i>Ваше місце закріплюється одразу після оплати.</i>")
 BOOKED = ("✅ <b>Місце в групі на січень заброньовано!</b> Дякую ❤\n\n"
           "Ваша повна вартість <code>{total} грн</code>, тобто доплатити лишається <code>{rest} грн</code>. "
@@ -128,9 +128,30 @@ def early():
     return taken() < SEATS
 
 
-def price_now():
+def _tier():
     n = now()
-    return P_NOV if n <= NOV_END else P_DEC if n <= DEC_END else P_AFTER
+    return next((x for x in PRICES if n <= x[0]), None)
+
+
+def price_now():
+    t = _tier()
+    return t[1] if t else P_FULL
+
+
+def price_line():
+    t = _tier()
+    if t:
+        return f"Вартість участі: <s>{P_FULL} грн</s> <code>{t[1]} грн</code> <b>{t[2]}</b> ❗"
+    return f"Вартість участі: <code>{P_FULL} грн</code>."
+
+
+def fill(text):
+    """Підставляє актуальну ціну інтенсиву і рядок про консультацію в момент відправки."""
+    t = _tier()
+    urg = f"\n\n‼️ <b>Встигніть за спеціальною ціною:</b> <i>{t[1]} грн {t[2].replace('зі знижкою 70% ', '')}, далі {P_FULL} грн</i>" if t else ""
+    cons = ("Якщо допомога потрібна вам уже зараз, можете записатись на <b>індивідуальну консультацію Валентини"
+            + (" зі знижкою 50%</b> <i>(до 31 грудня)</i> ‼️" if now() <= CONS_UNTIL else "</b> ❤"))
+    return text.replace("[PRICE]", price_line()).replace("[URGENT]", urg).replace("[CONS]", cons)
 
 
 def full_price():
@@ -154,7 +175,7 @@ def kb_cons_jan(extra=None):
 # ---------- показ ----------
 async def show_jan(ctx, chat, kb_back):
     __import__("crm").log_ev(chat, "jan")
-    await ctx.bot.send_message(chat, CLOSED.split(" Вартість участі")[0] + "\n\n" + start_line() + JAN_TERMS, parse_mode="HTML",
+    await ctx.bot.send_message(chat, fill(CLOSED + "\n\n" + start_line() + JAN_TERMS), parse_mode="HTML",
                                reply_markup=M([[B(f"Оплатити участь: {price_now()} грн", callback_data="jn:full")],
                                                [B(BTN_CONS, callback_data="cons")]] + kb_back))
 
@@ -172,7 +193,7 @@ async def show_cons(ctx, chat, kb_back):
 
 async def pay_choice(ctx, chat, kb_back):
     fp = price_now()
-    await ctx.bot.send_message(chat, PAY_CHOICE.format(full=fp), parse_mode="HTML",
+    await ctx.bot.send_message(chat, fill(PAY_CHOICE), parse_mode="HTML",
                                reply_markup=M([[B(f"Оплатити участь: {fp} грн", callback_data="jn:full")],
                                                [B(BTN_CONS, callback_data="cons")]] + kb_back))
 
@@ -188,6 +209,8 @@ async def on_cb(ctx, u, chat, data, make_invoice, notify_admins, who):
             return
         await make_invoice(ctx, u, chat, "jb", BOOK, "Бронювання місця в групі на січень «Здоровий кишківник»",
                            "Ось посилання на бронювання 👇 Після оплати поверніться в цей чат, протягом хвилини я все підтверджу ❤")
+    elif data == "jn:abook" and now() > ADV_END:  # 1.01.2027: ціна адвенту завершилась 31.12, показуємо актуальну
+        await on_cb(ctx, u, chat, "jn:full", make_invoice, notify_admins, who)
     elif data == "jn:abook":  # 26.11: бронь з адвенту за 159
         if st:
             await ctx.bot.send_message(chat, "Ваше місце в групі на січень уже закріплене ❤")
@@ -366,7 +389,7 @@ async def announce_preview_job(ctx):
     db.flag_set("jn_prev", "1")
     for a in C.ADMIN_IDS:
         try:
-            await ctx.bot.send_message(a, ANNOUNCE, parse_mode="HTML", reply_markup=kb_cons_jan())
+            await ctx.bot.send_message(a, fill(ANNOUNCE), parse_mode="HTML", reply_markup=kb_cons_jan())
             await ctx.bot.send_message(a, "👆 Так виглядатиме розсилка всім в агенті, хто ще не оплатив. Розсилаємо?",
                                        reply_markup=M([[B("✅ Розіслати", callback_data="jn:go")]]))
         except Exception as e:
@@ -392,7 +415,7 @@ async def _send_all(ctx, notify_admins):
             continue
         db.flag_set(f"jns:{uid}", "1")
         try:
-            await ctx.bot.send_message(uid, ANNOUNCE, parse_mode="HTML", reply_markup=kb_cons_jan())
+            await ctx.bot.send_message(uid, fill(ANNOUNCE), parse_mode="HTML", reply_markup=kb_cons_jan())
             ok += 1
         except Forbidden:
             __import__("crm").log_ev(uid, "blocked")
