@@ -128,6 +128,12 @@ def early():
     return taken() < SEATS
 
 
+def p_after():
+    """Ціна після останньої дати в PRICES: відповідь Валентини кнопкою (tsina0101.py, kv price_after) або повна."""
+    v = db.flag_get("price_after") or ""
+    return int(v) if v.isdigit() else P_FULL
+
+
 def _tier():
     n = now()
     return next((x for x in PRICES if n <= x[0]), None)
@@ -135,20 +141,21 @@ def _tier():
 
 def price_now():
     t = _tier()
-    return t[1] if t else P_FULL
+    return t[1] if t else p_after()
 
 
 def price_line():
     t = _tier()
     if t:
         return f"Вартість участі: <s>{P_FULL} грн</s> <code>{t[1]} грн</code> <b>{t[2]}</b> ❗"
-    return f"Вартість участі: <code>{P_FULL} грн</code>."
+    a = p_after()
+    return "Вартість участі: " + (f"<s>{P_FULL} грн</s> " if a < P_FULL else "") + f"<code>{a} грн</code>."
 
 
 def fill(text):
     """Підставляє актуальну ціну інтенсиву і рядок про консультацію в момент відправки."""
     t = _tier()
-    urg = f"\n\n‼️ <b>Встигніть за спеціальною ціною:</b> <i>{t[1]} грн {t[2].replace('зі знижкою 70% ', '')}, далі {P_FULL} грн</i>" if t else ""
+    urg = f"\n\n‼️ <b>Встигніть за спеціальною ціною:</b> <i>{t[1]} грн {t[2].replace('зі знижкою 70% ', '')}, далі {p_after()} грн</i>" if t else ""
     cons = ("Якщо допомога потрібна вам уже зараз, можете записатись на <b>індивідуальну консультацію Валентини"
             + (" зі знижкою 50%</b> <i>(до 31 грудня)</i> ‼️" if now() <= CONS_UNTIL else "</b> ❤"))
     return text.replace("[PRICE]", price_line()).replace("[URGENT]", urg).replace("[CONS]", cons)

@@ -730,6 +730,9 @@ def main():
     app.job_queue.run_once(__import__("vcontent").pin_job, when=110)  # 12.12: закріплене «Мій контент» адмінам
     app.add_handler(CallbackQueryHandler(__import__("vtest1212").on_cb, pattern=r"^vt:"), group=-7)  # 12.12: тест каруселі зі стоком
     app.job_queue.run_once(__import__("vtest1212").job, when=130)
+    app.add_handler(CallbackQueryHandler(__import__("tsina0101").on_cb, pattern=r"^ts:"), group=-7)  # 1.01.2027: ціна і старт, підтвердження Валентини
+    app.add_handler(MessageHandler(filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, __import__("tsina0101").on_text), group=-9)
+    app.job_queue.run_once(__import__("tsina0101").job, when=100)
     app.add_handler(CallbackQueryHandler(__import__("vad2312").on_cb, pattern=r"^vad:"), group=-7)  # 23.12: рекламний ролик інтенсиву
     app.job_queue.run_once(__import__("vad2312").job, when=140)
     app.job_queue.run_once(__import__("vpage2312").job, when=170)  # 23.12: сторінка контенту з вкладками
